@@ -825,6 +825,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     let newTitle: string = oldTitle
     const date = this.date
     if (typeof Intl === 'undefined' || !Intl.DateTimeFormat || !date) {
+      dateObserver.unobserve(this)
       this.#renderRoot.textContent = oldText
       return
     }
