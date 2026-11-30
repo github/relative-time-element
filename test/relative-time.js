@@ -3852,6 +3852,26 @@ suite('relative-time', function () {
       assert.isFalse(isObserved(el))
     })
 
+    for (const datetime of [null, 'Invalid']) {
+      const state = datetime === null ? 'removed' : 'invalid'
+      test(`stops observing a ${state} datetime and resumes when valid`, async () => {
+        const el = document.createElement('relative-time')
+        fixture.append(el)
+        el.datetime = recent()
+        await Promise.resolve()
+        assert.isTrue(isObserved(el))
+
+        if (datetime === null) el.removeAttribute('datetime')
+        else el.datetime = datetime
+        await Promise.resolve()
+        assert.isFalse(isObserved(el))
+
+        el.datetime = recent()
+        await Promise.resolve()
+        assert.isTrue(isObserved(el))
+      })
+    }
+
     test('does not observe elements that were never connected', async () => {
       const el = document.createElement('relative-time')
       el.setAttribute('datetime', recent())
