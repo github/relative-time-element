@@ -332,13 +332,15 @@ export function roundToSingleUnit(
   // A month is a calendar month, so weeks only make one once the calendar month changed.
   // A bare duration carries no calendar anchor and keeps the approximation, but a date that is
   // still in the current month must not be reported as "last month": 25 and 26 days round up to
-  // four weeks without leaving November, so they stay in weeks.
+  // four weeks without leaving November, so fall back to whole calendar weeks (3 for 25–27 days,
+  // 4 for an exact 28-day span).
   if (weeks >= 4) {
     if (date === undefined || calendarMonth(new Date(date), timeZone) !== calendarMonth(relativeTo, timeZone)) {
       months += Math.round(weeks / 4)
       weeks = 0
     } else {
-      weeks = Math.min(weeks, 3)
+      const calendarDays = calendarDaysBetween(relativeTo, new Date(date), timeZone)
+      weeks = Math.min(weeks, Math.floor(calendarDays / 7))
     }
   }
   if (months || years) weeks = 0

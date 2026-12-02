@@ -635,6 +635,17 @@ suite('duration', function () {
           Duration.from('P1M'),
         )
       })
+
+      test('preserves an exact four-week span within the same calendar month', () => {
+        assert.deepEqual(
+          roundToSingleUnit(Duration.from('-P4W'), {
+            relativeTo: new Date('2026-11-29T12:00:00Z'),
+            date: new Date('2026-11-01T12:00:00Z'),
+            timeZone: 'UTC',
+          }),
+          Duration.from('-P4W'),
+        )
+      })
     })
   })
 
