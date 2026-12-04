@@ -7,6 +7,15 @@ and describe the change. Commit the generated `.changeset/*.md` file with your P
 Include runtime dependency updates that need a release, especially security fixes.
 Docs, tests, and development-only tooling changes do not normally need a changeset.
 
+The **Check for changeset** PR check requires an added or updated `.changeset/*.md`
+file other than this README, or the `skip-changeset` label. Use the label for changes
+that do not need a release, including development-only dependency bumps, not as a
+blanket exemption for runtime dependency updates. Adding or removing the label
+reruns the check; other CI checks still run. Release tracking PRs receive this
+label automatically because they consume existing changesets.
+To block merging without this check, make **Check for changeset** a required status
+check in the repository's branch protection or ruleset.
+
 ## Preparing and publishing a release
 
 The **Release tracking** workflow opens or updates a PR on pushes to `main` when
