@@ -1,6 +1,6 @@
 {
   "name": "@github/relative-time-element",
-  "version": "0.0.0-development",
+  "version": "5.5.0",
   "main": "dist/bundle.js",
   "type": "module",
   "module": "dist/index.js",
@@ -28,11 +28,14 @@
     "pretest": "npm run build",
     "test": "web-test-runner",
     "postpublish": "npm publish --ignore-scripts --@github:registry='https://npm.pkg.github.com'",
-    "manifest": "custom-elements-manifest analyze"
+    "manifest": "custom-elements-manifest analyze",
+    "changeset": "changeset",
+    "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts"
   },
   "prettier": "@github/prettier-config",
   "repository": "github/relative-time-element",
   "devDependencies": {
+    "@changesets/cli": "^2.30.0",
     "@custom-elements-manifest/analyzer": "^0.8.0",
     "@github/prettier-config": "^0.0.6",
     "@js-temporal/polyfill": "^0.4.3",
