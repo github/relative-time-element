@@ -203,6 +203,12 @@ function utcOffset(time: number, timeZone?: string): number {
   return wallClockTime(new Date(time), timeZone) - time
 }
 
+// Calendar month of `date` in `timeZone` (or the local zone), counted from year 0 so months stay comparable
+function calendarMonth(date: Date, timeZone?: string): number {
+  const wallClock = new Date(wallClockTime(date, timeZone))
+  return wallClock.getUTCFullYear() * 12 + wallClock.getUTCMonth()
+}
+
 // Real time until the calendar date changes in either direction, following offset changes such as DST
 export function msUntilNextDay(now: Date | number, timeZone?: string): number {
   const start = Number(now)
@@ -323,7 +329,20 @@ export function roundToSingleUnit(
   }
   if (years) months = 0
 
-  if (weeks >= 4) months += Math.round(weeks / 4)
+  // A month is a calendar month, so weeks only make one once the calendar month changed.
+  // A bare duration carries no calendar anchor and keeps the approximation, but a date that is
+  // still in the current month must not be reported as "last month": 25 and 26 days round up to
+  // four weeks without leaving November, so fall back to whole calendar weeks (3 for 25–27 days,
+  // 4 for an exact 28-day span).
+  if (weeks >= 4) {
+    if (date === undefined || calendarMonth(new Date(date), timeZone) !== calendarMonth(relativeTo, timeZone)) {
+      months += Math.round(weeks / 4)
+      weeks = 0
+    } else {
+      const calendarDays = calendarDaysBetween(relativeTo, new Date(date), timeZone)
+      weeks = Math.min(weeks, Math.floor(calendarDays / 7))
+    }
+  }
   if (months || years) weeks = 0
   if (days && weeks && !months && !years) {
     weeks += Math.round(days / 7)
