@@ -837,11 +837,14 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     const timeZone = this.timeZone
     const hourCycle = this.hourCycle
     if (!this.#customTitle) {
-      newTitle = this.#getFormattedTitle(date, locale, timeZone, hourCycle) || ''
       if (this.noTitle) {
         this.removeAttribute('title')
-      } else if (newTitle && newTitle !== oldTitle) {
-        this.setAttribute('title', newTitle)
+        newTitle = ''
+      } else {
+        newTitle = this.#getFormattedTitle(date, locale, timeZone, hourCycle) || ''
+        if (newTitle && newTitle !== oldTitle) {
+          this.setAttribute('title', newTitle)
+        }
       }
     }
 

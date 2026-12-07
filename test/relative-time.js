@@ -1195,6 +1195,28 @@ suite('relative-time', function () {
       assert.propertyVal(event, 'newTitle', 'Jan 1, 1970, 1:00 PM GMT+4')
     })
 
+    test('reports a removed generated title once when no-title is enabled', async () => {
+      const el = document.createElement('relative-time')
+      el.setAttribute('format', 'datetime')
+      el.setAttribute('datetime', '1970-01-01T08:00:00.000Z')
+      await Promise.resolve()
+      const title = el.getAttribute('title')
+      assert.isNotNull(title)
+
+      const events = []
+      el.addEventListener('relative-time-updated', event => events.push(event))
+      el.noTitle = true
+      await Promise.resolve()
+
+      assert.isFalse(el.hasAttribute('title'))
+      assert.lengthOf(events, 1)
+      assert.propertyVal(events[0], 'oldTitle', title)
+      assert.propertyVal(events[0], 'newTitle', '')
+
+      el.update()
+      assert.lengthOf(events, 1)
+    })
+
     test('allows binding of `onrelativetimeupdated` property', async () => {
       const el = document.createElement('relative-time')
       el.setAttribute('datetime', '1970-01-01T00:00:00.000-08:00')
