@@ -627,12 +627,12 @@ suite('duration', function () {
 
       test('still reports a month when those four weeks did cross into the previous month', () => {
         assert.deepEqual(
-          roundToSingleUnit(Duration.from('P28D'), {
+          roundToSingleUnit(Duration.from('-P4W'), {
             relativeTo: new Date('2026-11-28T19:29:58Z'),
             date: new Date('2026-10-31T19:29:58Z'),
             timeZone: 'UTC',
           }),
-          Duration.from('P1M'),
+          Duration.from('-P1M'),
         )
       })
 
