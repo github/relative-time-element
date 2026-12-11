@@ -31,18 +31,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Create or update release tracking pull request
         id: changesets
-        uses: changesets/action@e0145edc7d9d8679003495b11f87bd8ef63c0cba # v1.5.3 (Changesets CLI v2)
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v1.5.3 (Changesets CLI v2)
         with:
-          version: npm run version-packages
-          title: Release tracking
-          commit: Prepare release
-          commitMode: github-api
-          createGithubReleases: false
+          version-script: npm run version-packages
+          pr-title: Release tracking
+          commit-message: Prepare release
+          create-github-releases: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Skip changeset requirement for the release tracking pull request
-        if: steps.changesets.outputs.pullRequestNumber != ''
+        if: steps.changesets.outputs.pr-number != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ steps.changesets.outputs.pullRequestNumber }}
+          PR_NUMBER: ${{ steps.changesets.outputs.pr-number }}
         run: gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" -f 'labels[]=skip-changeset'
