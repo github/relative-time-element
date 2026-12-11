@@ -65,6 +65,21 @@ suite('relative-time', function () {
     }
   })
 
+  test('displays now for a recent timestamp at minute precision', async () => {
+    freezeTime(new Date('2022-10-24T14:46:50.000Z'))
+    const time = document.createElement('relative-time')
+    time.setAttribute('format', 'relative')
+    time.setAttribute('precision', 'minute')
+    time.setAttribute('datetime', '2022-10-24T14:46:00.000Z')
+    fixture.append(time)
+    await Promise.resolve()
+    assert.equal(time.shadowRoot.textContent, 'now')
+
+    time.setAttribute('datetime', '2022-10-24T14:44:50.000Z')
+    await Promise.resolve()
+    assert.equal(time.shadowRoot.textContent, '2 minutes ago')
+  })
+
   test('renders duration and elapsed formats with tabular numerals', async () => {
     freezeTime(new Date(5000))
     for (const format of ['duration', 'elapsed']) {
@@ -1271,7 +1286,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:46:00.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:46:00.000Z',
@@ -1332,7 +1347,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:46:08.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:46:08.000Z',
@@ -1405,13 +1420,13 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:46:50.000Z',
         format: 'relative',
         precision: 'minute',
-        expected: 'this minute',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:46:50.000Z',
         format: 'relative',
         precision: 'day',
-        expected: 'today',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:46:50.000Z',
@@ -1484,7 +1499,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:47:30.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:47:30.000Z',
@@ -1563,7 +1578,7 @@ suite('relative-time', function () {
         datetime: '2022-11-13T15:46:00.000Z',
         format: 'relative',
         precision: 'month',
-        expected: 'this month',
+        expected: 'now',
       },
       {
         datetime: '2022-11-13T15:46:00.000Z',
@@ -1788,7 +1803,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:45:52.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:45:52.000Z',
@@ -1861,13 +1876,13 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:45:10.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:45:10.000Z',
         format: 'relative',
         precision: 'day',
-        expected: 'today',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:45:10.000Z',
@@ -1940,7 +1955,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:44:30.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:44:30.000Z',
@@ -2019,7 +2034,7 @@ suite('relative-time', function () {
         datetime: '2022-10-04T14:46:00.000Z',
         format: 'relative',
         precision: 'month',
-        expected: 'this month',
+        expected: 'now',
       },
       {
         datetime: '2022-10-04T14:46:00.000Z',
