@@ -37,6 +37,7 @@
   "devDependencies": {
     "@changesets/cli": "^2.30.0",
     "@custom-elements-manifest/analyzer": "^0.8.0",
+    "@eslint/compat": "^2.1.1",
     "@github/prettier-config": "^0.0.6",
     "@js-temporal/polyfill": "^0.4.3",
     "@open-wc/testing": "^3.2.2",
@@ -47,11 +48,9 @@
     "eslint": "^10.16.0",
     "eslint-plugin-custom-elements": "^0.0.8",
     "eslint-plugin-github": "^6.1.2",
+    "globals": "^17.15.0",
     "playwright": "^1.64.1",
     "typescript": "^5.0.4"
   },
-  "eslintIgnore": [
-    "dist/"
-  ],
   "customElements": "custom-elements.json"
 }

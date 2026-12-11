@@ -123,8 +123,8 @@ export default class DurationFormat {
         unitStyle === '2-digit'
           ? twoDigitFormatOptions
           : unitStyle === 'numeric'
-          ? {}
-          : {style: 'unit' as const, unit: nfUnit, unitDisplay: unitStyle}
+            ? {}
+            : {style: 'unit' as const, unit: nfUnit, unitDisplay: unitStyle}
 
       let formattedValue = numberFormat(locale, nfOpts).format(value)
 

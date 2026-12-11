@@ -19,7 +19,7 @@ suite('relative-time', function () {
     MockDate.now = () => expected.getTime()
     MockDate.prototype = dateNow.prototype
 
-    // eslint-disable-next-line no-global-assign
+    // eslint-disable-next-line no-global-assign, no-implicit-globals
     Date = MockDate
   }
 
@@ -34,7 +34,7 @@ suite('relative-time', function () {
     document.body.removeAttribute('data-prefers-absolute-time')
     fixture.innerHTML = ''
     if (dateNow) {
-      // eslint-disable-next-line no-global-assign
+      // eslint-disable-next-line no-global-assign, no-implicit-globals
       Date = dateNow
       dateNow = null
     }
@@ -754,7 +754,7 @@ suite('relative-time', function () {
   const esLangSupport = (function () {
     try {
       return new Intl.RelativeTimeFormat('es').format(1, 'minute') === 'dentro de 1 minuto'
-    } catch (e) {
+    } catch {
       return false
     }
   })()
@@ -4220,6 +4220,7 @@ suite('relative-time', function () {
       }
       const reported = []
       const listener = event => {
+        // eslint-disable-next-line github/async-preventdefault -- This listener runs synchronously during event dispatch.
         event.preventDefault()
         reported.push(event.error)
       }
