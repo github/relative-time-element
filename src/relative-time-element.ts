@@ -12,7 +12,7 @@ import {
   unitNames,
 } from './duration.js'
 import {dateTimeFormat, relativeTimeFormat, getLocale as intlLocale} from './intl-cache.js'
-const HTMLElement = globalThis.HTMLElement || (null as unknown as typeof window['HTMLElement'])
+const HTMLElement = globalThis.HTMLElement || (null as unknown as (typeof window)['HTMLElement'])
 
 export type DeprecatedFormat = 'auto' | 'micro' | 'elapsed'
 export type ResolvedFormat = 'duration' | 'relative' | 'datetime'
@@ -31,7 +31,12 @@ function isValidDateTimeFormat(value: string): boolean {
 }
 
 export class RelativeTimeUpdatedEvent extends Event {
-  constructor(public oldText: string, public newText: string, public oldTitle: string, public newTitle: string) {
+  constructor(
+    public oldText: string,
+    public newText: string,
+    public oldTitle: string,
+    public newTitle: string,
+  ) {
     super('relative-time-updated', {bubbles: true, composed: true})
   }
 }
@@ -300,8 +305,8 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
   #renderRoot: Node & ParentNode = this.shadowRoot
     ? this.shadowRoot
     : this.attachShadow
-    ? this.attachShadow({mode: 'open'})
-    : this
+      ? this.attachShadow({mode: 'open'})
+      : this
 
   static get observedAttributes() {
     return [
