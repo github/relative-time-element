@@ -596,6 +596,57 @@ suite('duration', function () {
         )
       })
     }
+
+    suite('calendar months', () => {
+      // A month is a calendar month: a date that is still in the current month must not be
+      // reported as "last month" just because it rounded up to four weeks. See issue #406.
+      const now = Date.UTC(2026, 10, 28, 19, 29, 58)
+      const cases: Array<[number, string, [number, string]]> = [
+        [25, '2026-11-03T19:29:58Z', [-3, 'week']],
+        [26, '2026-11-02T19:29:58Z', [-3, 'week']],
+        [27, '2026-11-01T19:29:58Z', [-27, 'day']],
+        [28, '2026-10-31T19:29:58Z', [-1, 'month']],
+        [29, '2026-10-30T19:29:58Z', [-1, 'month']],
+      ]
+      for (const [days, iso, expected] of cases) {
+        test(`${days} days before 2026-11-28 is ${expected.join(' ')}`, () => {
+          const date = new Date(iso)
+          assert.deepEqual(
+            getRelativeTimeUnit(elapsedTime(date, 'second', now), {relativeTo: now, date, timeZone: 'UTC'}),
+            expected,
+          )
+        })
+      }
+
+      test('keeps a bare duration without a date on the week approximation', () => {
+        assert.deepEqual(
+          roundToSingleUnit(Duration.from('P25D'), {relativeTo: new Date('2023-07-01T00:00:00')}),
+          Duration.from('P1M'),
+        )
+      })
+
+      test('still reports a month when those four weeks did cross into the previous month', () => {
+        assert.deepEqual(
+          roundToSingleUnit(Duration.from('-P4W'), {
+            relativeTo: new Date('2026-11-28T19:29:58Z'),
+            date: new Date('2026-10-31T19:29:58Z'),
+            timeZone: 'UTC',
+          }),
+          Duration.from('-P1M'),
+        )
+      })
+
+      test('preserves an exact four-week span within the same calendar month', () => {
+        assert.deepEqual(
+          roundToSingleUnit(Duration.from('-P4W'), {
+            relativeTo: new Date('2026-11-29T12:00:00Z'),
+            date: new Date('2026-11-01T12:00:00Z'),
+            timeZone: 'UTC',
+          }),
+          Duration.from('-P4W'),
+        )
+      })
+    })
   })
 
   suite('toLocaleString', () => {
