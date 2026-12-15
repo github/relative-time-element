@@ -1,6 +1,6 @@
 {
   "name": "@github/relative-time-element",
-  "version": "5.5.0",
+  "version": "5.5.1",
   "main": "dist/bundle.js",
   "type": "module",
   "module": "dist/index.js",
