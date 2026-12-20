@@ -106,6 +106,20 @@ suite('duration format ponyfill', function () {
         {type: 'element', value: '30s'},
       ],
     },
+    {
+      duration: 'P1Y4DT6H',
+      locale: 'en',
+      style: 'short',
+      years: 'long',
+      days: 'narrow',
+      parts: [
+        {type: 'element', value: '1 year'},
+        {type: 'literal', value: ', '},
+        {type: 'element', value: '4d'},
+        {type: 'literal', value: ', '},
+        {type: 'element', value: '6 hr'},
+      ],
+    },
   ])
 
   for (const {duration, locale, parts, ...opts} of tests) {
