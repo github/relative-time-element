@@ -40,7 +40,7 @@ function durationFormatKey(locale: string, opts: DurationFormatOptions): string 
   return key
 }
 export const unitNames = ['year', 'month', 'week', 'day', 'hour', 'minute', 'second', 'millisecond'] as const
-export type Unit = typeof unitNames[number]
+export type Unit = (typeof unitNames)[number]
 
 export const isDuration = (str: string) => durationRe.test(str)
 type Sign = -1 | 0 | 1

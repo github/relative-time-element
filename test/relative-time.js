@@ -19,7 +19,7 @@ suite('relative-time', function () {
     MockDate.now = () => expected.getTime()
     MockDate.prototype = dateNow.prototype
 
-    // eslint-disable-next-line no-global-assign
+    // eslint-disable-next-line no-global-assign, no-implicit-globals
     Date = MockDate
   }
 
@@ -34,7 +34,7 @@ suite('relative-time', function () {
     document.body.removeAttribute('data-prefers-absolute-time')
     fixture.innerHTML = ''
     if (dateNow) {
-      // eslint-disable-next-line no-global-assign
+      // eslint-disable-next-line no-global-assign, no-implicit-globals
       Date = dateNow
       dateNow = null
     }
@@ -63,6 +63,21 @@ suite('relative-time', function () {
       globalThis.setTimeout = window.setTimeout = originalSetTimeout
       time.disconnectedCallback()
     }
+  })
+
+  test('displays now for a recent timestamp at minute precision', async () => {
+    freezeTime(new Date('2022-10-24T14:46:50.000Z'))
+    const time = document.createElement('relative-time')
+    time.setAttribute('format', 'relative')
+    time.setAttribute('precision', 'minute')
+    time.setAttribute('datetime', '2022-10-24T14:46:00.000Z')
+    fixture.append(time)
+    await Promise.resolve()
+    assert.equal(time.shadowRoot.textContent, 'now')
+
+    time.setAttribute('datetime', '2022-10-24T14:44:50.000Z')
+    await Promise.resolve()
+    assert.equal(time.shadowRoot.textContent, '2 minutes ago')
   })
 
   test('renders duration and elapsed formats with tabular numerals', async () => {
@@ -297,6 +312,38 @@ suite('relative-time', function () {
     el.setAttribute('no-title', '')
     await Promise.resolve()
     assert.equal(el.getAttribute('title'), null)
+  })
+
+  test('removes the title when no-title is added after rendering', async () => {
+    const el = document.createElement('relative-time')
+    el.setAttribute('datetime', new Date().toISOString())
+    await Promise.resolve()
+    assert.ok(el.getAttribute('title'))
+    el.setAttribute('no-title', '')
+    await Promise.resolve()
+    assert.equal(el.getAttribute('title'), null)
+  })
+
+  test('keeps a custom title when no-title is added', async () => {
+    const el = document.createElement('relative-time')
+    el.setAttribute('datetime', new Date().toISOString())
+    el.setAttribute('title', 'custom')
+    await Promise.resolve()
+    el.setAttribute('no-title', '')
+    await Promise.resolve()
+    assert.equal(el.getAttribute('title'), 'custom')
+  })
+
+  test('sets the title again when no-title is removed', async () => {
+    const el = document.createElement('relative-time')
+    el.setAttribute('datetime', new Date().toISOString())
+    await Promise.resolve()
+    const title = el.getAttribute('title')
+    el.setAttribute('no-title', '')
+    await Promise.resolve()
+    el.removeAttribute('no-title')
+    await Promise.resolve()
+    assert.equal(el.getAttribute('title'), title)
   })
 
   test('shadowDOM reflects textContent with invalid date', async () => {
@@ -722,7 +769,7 @@ suite('relative-time', function () {
   const esLangSupport = (function () {
     try {
       return new Intl.RelativeTimeFormat('es').format(1, 'minute') === 'dentro de 1 minuto'
-    } catch (e) {
+    } catch {
       return false
     }
   })()
@@ -1239,7 +1286,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:46:00.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:46:00.000Z',
@@ -1300,7 +1347,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:46:08.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:46:08.000Z',
@@ -1373,13 +1420,13 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:46:50.000Z',
         format: 'relative',
         precision: 'minute',
-        expected: 'this minute',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:46:50.000Z',
         format: 'relative',
         precision: 'day',
-        expected: 'today',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:46:50.000Z',
@@ -1452,7 +1499,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:47:30.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:47:30.000Z',
@@ -1531,7 +1578,7 @@ suite('relative-time', function () {
         datetime: '2022-11-13T15:46:00.000Z',
         format: 'relative',
         precision: 'month',
-        expected: 'this month',
+        expected: 'now',
       },
       {
         datetime: '2022-11-13T15:46:00.000Z',
@@ -1756,7 +1803,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:45:52.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:45:52.000Z',
@@ -1829,13 +1876,13 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:45:10.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:45:10.000Z',
         format: 'relative',
         precision: 'day',
-        expected: 'today',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:45:10.000Z',
@@ -1908,7 +1955,7 @@ suite('relative-time', function () {
         datetime: '2022-10-24T14:44:30.000Z',
         format: 'relative',
         precision: 'hour',
-        expected: 'this hour',
+        expected: 'now',
       },
       {
         datetime: '2022-10-24T14:44:30.000Z',
@@ -1987,7 +2034,7 @@ suite('relative-time', function () {
         datetime: '2022-10-04T14:46:00.000Z',
         format: 'relative',
         precision: 'month',
-        expected: 'this month',
+        expected: 'now',
       },
       {
         datetime: '2022-10-04T14:46:00.000Z',
@@ -3852,6 +3899,26 @@ suite('relative-time', function () {
       assert.isFalse(isObserved(el))
     })
 
+    for (const datetime of [null, 'Invalid']) {
+      const state = datetime === null ? 'removed' : 'invalid'
+      test(`stops observing a ${state} datetime and resumes when valid`, async () => {
+        const el = document.createElement('relative-time')
+        fixture.append(el)
+        el.datetime = recent()
+        await Promise.resolve()
+        assert.isTrue(isObserved(el))
+
+        if (datetime === null) el.removeAttribute('datetime')
+        else el.datetime = datetime
+        await Promise.resolve()
+        assert.isFalse(isObserved(el))
+
+        el.datetime = recent()
+        await Promise.resolve()
+        assert.isTrue(isObserved(el))
+      })
+    }
+
     test('does not observe elements that were never connected', async () => {
       const el = document.createElement('relative-time')
       el.setAttribute('datetime', recent())
@@ -4168,6 +4235,7 @@ suite('relative-time', function () {
       }
       const reported = []
       const listener = event => {
+        // eslint-disable-next-line github/async-preventdefault -- This listener runs synchronously during event dispatch.
         event.preventDefault()
         reported.push(event.error)
       }

@@ -1,6 +1,6 @@
 {
   "name": "@github/relative-time-element",
-  "version": "0.0.0-development",
+  "version": "5.5.0",
   "main": "dist/bundle.js",
   "type": "module",
   "module": "dist/index.js",
@@ -28,12 +28,16 @@
     "pretest": "npm run build",
     "test": "web-test-runner",
     "postpublish": "npm publish --ignore-scripts --@github:registry='https://npm.pkg.github.com'",
-    "manifest": "custom-elements-manifest analyze"
+    "manifest": "custom-elements-manifest analyze",
+    "changeset": "changeset",
+    "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts"
   },
   "prettier": "@github/prettier-config",
   "repository": "github/relative-time-element",
   "devDependencies": {
+    "@changesets/cli": "^2.30.0",
     "@custom-elements-manifest/analyzer": "^0.8.0",
+    "@eslint/compat": "^2.1.1",
     "@github/prettier-config": "^0.0.6",
     "@js-temporal/polyfill": "^0.4.3",
     "@open-wc/testing": "^3.2.2",
@@ -41,14 +45,12 @@
     "@web/test-runner": "^1.0.1",
     "@web/test-runner-playwright": "^1.0.1",
     "esbuild": "^0.28.1",
-    "eslint": "^8.38.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-custom-elements": "^0.0.8",
-    "eslint-plugin-github": "^4.7.0",
+    "eslint-plugin-github": "^6.1.2",
+    "globals": "^17.15.0",
     "playwright": "^1.64.1",
     "typescript": "^5.0.4"
   },
-  "eslintIgnore": [
-    "dist/"
-  ],
   "customElements": "custom-elements.json"
 }

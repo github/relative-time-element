@@ -1,0 +1,37 @@
+name: Check for changeset
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check-for-changeset:
+    name: Check for changeset
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for changeset or skip label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+
+          labels="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.labels[].name')"
+          if grep -Fxq 'skip-changeset' <<<"$labels"; then
+            echo 'Skipping the changeset requirement because skip-changeset is set.'
+            exit 0
+          fi
+
+          changed_files="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | select(.status != "removed" and .filename != ".changeset/README.md") | .filename')"
+          if grep -Eq '^\.changeset/[^/]+\.md$' <<<"$changed_files"; then
+            echo 'Found a changeset in this pull request.'
+            exit 0
+          fi
+
+          echo '::error::Add a release note with npm run changeset, or apply skip-changeset if this PR does not need a release.'
+          exit 1
