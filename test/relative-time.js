@@ -896,6 +896,7 @@ suite('relative-time', function () {
     test('micro formats years', async () => {
       // FIXME: there is still a bug, if the duration is long enough (say, 10 or 100 years)
       // then the `month = Math.floor(day / 30)` in elapsedTime causes errors, then "10 years" would output "11y"
+      freezeTime(new Date(2023, 0, 15))
       const now = new Date(Date.now() - 2 * 365 * 24 * 60 * 60 * 1000).toISOString()
       const time = document.createElement('relative-time')
       time.setAttribute('tense', 'past')
@@ -1000,6 +1001,7 @@ suite('relative-time', function () {
     test('micro formats years', async () => {
       // FIXME: there is still a bug, if the duration is long enough (say, 10 or 100 years)
       // then the `month = Math.floor(day / 30)` in elapsedTime causes errors, then "10 years" would output "11y"
+      freezeTime(new Date(2023, 0, 15))
       const now = new Date(Date.now() + 2 * 365 * 24 * 60 * 60 * 1000).toISOString()
       const time = document.createElement('relative-time')
       time.setAttribute('tense', 'future')
