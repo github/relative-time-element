@@ -79,28 +79,28 @@ So, a relative date phrase is used for up to a month and then the actual date is
 | `hourCycle`    | `hour-cycle`     | `'h11'\|'h12'\|'h23'\|'h24'\|undefined`                                                     | `'h12'` or `'h23'` based on browser |
 | `noTitle`      | `no-title`       | `-`                                                                                         | `-`                              |
 
-<sup>\*</sup>: If unspecified, `formatStyle` will return `'narrow'` if `format` is `'elapsed'` or `'micro'`, `'short'` if the format is `'relative'` or `'datetime'`, otherwise it will be `'long'`.
+<sup>\*</sup>: If unspecified, `formatStyle` will return `'narrow'` if `format` is `'elapsed'` or `'micro'`, `'short'` if `format` is `'datetime'`, otherwise it will be `'long'`.
 
-<sup>\*\*</sup>: If unspecified, `month` will return the same value as `formatStyle` whenever `format` is `'datetime'`, otherwise it will be `'short'`.
+<sup>\*\*</sup>: If unspecified, `weekday` will return the same value as `formatStyle` whenever `format` is `'datetime'`, otherwise it will be `undefined`.
 
-<sup>\*\*\*</sup>: If unspecified, `weekday` will return the same value as `formatStyle` whenever `format` is `'datetime'`, otherwise it will be `undefined`.
+<sup>\*\*\*</sup>: If unspecified, `month` will return the same value as `formatStyle` whenever `format` is `'datetime'`, otherwise it will be `'short'`.
 
-<sup>\*\*\*\*</sup>: If unspecified, `year` will return `'numeric'` if `datetime` represents the same year as the current year. It will return `undefined` if unspecified and if `datetime` represents a different year to the current year.
+<sup>\*\*\*\*</sup>: If unspecified, `year` will return `'numeric'` if `datetime` represents a different year to the current year. It will return `undefined` if unspecified and if `datetime` represents the same year as the current year.
 
 ##### datetime (`string`)
 
 This is the datetime that the element is meant to represent. This must be a valid [ISO8601 DateTime](https://en.wikipedia.org/wiki/ISO_8601). It is also possible to use the `date` property on the element to set the date. `el.date` expects a `Date` object, while `el.datetime` expects a string. Setting one will override the other.
 
 ```html
-<relative-time datetime="2014-04-01T16:30:00-08:00" tense="past">
+<relative-time datetime="2038-04-01T16:30:00-08:00" tense="past">
   April 1, 2038
-  <!-- Will display "now" until April 1 2038 at 16:30:01! -->
+  <!-- Will display "now" while the datetime is in the future -->
 </relative-time>
 <script>
   const el = document.querySelector('relative-time')
-  console.assert(el.date.toISOString() === el.datetime)
+  console.assert(el.date.getTime() === Date.parse(el.datetime))
   el.date = new Date()
-  console.assert(el.datetime !== '2014-04-01T16:30:00-08:00')
+  console.assert(el.datetime !== '2038-04-01T16:30:00-08:00')
 </script>
 ```
 
@@ -114,7 +114,7 @@ The default format is `auto`, which is an alias for `relative`. In the next majo
 
 The `datetime` format will display a localised datetime, based on the other properties of the element. It uses `Intl.DateTimeFormat` to display the `datetime` in a localised format.
 
-Unless specified, it will consider `weekday` to be `'long'`, `month` to be `'long'`, and `'year'` to be `numeric` if the `datetime` is the same as the given year. Overriding `formatStyle` will change both `weekday` and `month` default values. Examples of this format with the default options and an `en` locale:
+Unless specified, it will consider `weekday` to be `'short'`, `month` to be `'short'`, and `year` to be `'numeric'` if the `datetime` is not in the current year. Overriding `formatStyle` will change both `weekday` and `month` default values. Examples of this format with the default options and an `en` locale:
 
 - `Wed, 26 Aug 2021`
 - `Sat, 31 Dec` (assuming the `datetime` is same year as the current year)
@@ -223,7 +223,7 @@ For example when the given `datetime` is 40 seconds behind of the current date:
 ```html
 <relative-time datetime="2038-04-01T16:30:00-08:00" tense="past">
   April 1, 2038
-  <!-- Will display "now" until April 1 2038 at 16:30:01! -->
+  <!-- Will display "now" while the datetime is in the future -->
 </relative-time>
 ```
 
@@ -290,7 +290,7 @@ When formatting an absolute date (see above `threshold` for more details) it can
 </relative-time>
 ```
 
-##### formatStyle (`'long'|'short'|'narrow'`, default: `'narrow'|'long'`)
+##### formatStyle (`'long'|'short'|'narrow'`, default: `'narrow'|'short'|'long'`)
 
 This will used to determine the length of the unit names. This value is passed to the `Intl` objects as the `style` option. Some examples of how this can be used:
 
