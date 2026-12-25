@@ -3834,6 +3834,23 @@ suite('relative-time', function () {
       assert.equal(el.shadowRoot.textContent, 'Wed, Jan 1, 2020, 4:00:00 PM')
     })
 
+    test('updates again when an invalid time-zone is corrected', async () => {
+      const el = document.createElement('relative-time')
+      el.setAttribute('lang', 'en-US')
+      el.setAttribute('datetime', '2020-01-01T12:00:00.000Z')
+      el.setAttribute('time-zone', 'America/New_York')
+      el.setAttribute('format', 'datetime')
+      el.setAttribute('hour', 'numeric')
+      el.setAttribute('hour-cycle', 'h12')
+      await Promise.resolve()
+      assert.equal(el.shadowRoot.textContent, 'Wed, Jan 1, 2020, 7 AM')
+      el.setAttribute('time-zone', 'Not/AZone')
+      await Promise.resolve()
+      el.setAttribute('time-zone', 'Asia/Tokyo')
+      await Promise.resolve()
+      assert.equal(el.shadowRoot.textContent, 'Wed, Jan 1, 2020, 9 PM')
+    })
+
     test('uses html time-zone if element time-zone is empty', async () => {
       const time = document.createElement('relative-time')
       time.setAttribute('datetime', '2020-01-01T12:00:00.000Z')

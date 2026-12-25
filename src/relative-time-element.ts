@@ -818,8 +818,11 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     if (!this.#updating && !(attrName === 'title' && this.#customTitle)) {
       this.#updating = (async () => {
         await Promise.resolve()
-        this.update()
-        this.#updating = false
+        try {
+          this.update()
+        } finally {
+          this.#updating = false
+        }
       })()
     }
   }
