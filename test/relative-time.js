@@ -3882,6 +3882,65 @@ suite('relative-time', function () {
 
     const recent = () => new Date(Date.now() - 3 * 60 * 1000).toISOString()
 
+    test('refreshes automatic years when the display time zone enters a new year', async () => {
+      // Already January in UTC, still December in New York.
+      const now = new Date('2070-01-01T04:59:58Z')
+      freezeTime(now)
+      const originalSetTimeout = window.setTimeout
+      let tick
+      let delay
+      globalThis.setTimeout = window.setTimeout = function (callback, ms) {
+        tick = callback
+        delay = ms
+        return 0
+      }
+      try {
+        const [past, future] = ['2069', '2070'].map(year => {
+          const el = document.createElement('relative-time')
+          el.setAttribute('datetime', `${year}-06-01T12:00:00Z`)
+          el.setAttribute('time-zone', 'America/New_York')
+          el.setAttribute('format', 'datetime')
+          fixture.append(el)
+          return el
+        })
+        await Promise.resolve()
+        assert.notInclude(past.shadowRoot.textContent, '2069')
+        assert.include(future.shadowRoot.textContent, '2070')
+        assert.isFunction(tick)
+        assert.equal(delay, 2000)
+
+        // Sharing a timer with a duration must not reformat the dates on every tick.
+        let updates = 0
+        const update = past.update
+        past.update = function () {
+          updates += 1
+          return update.call(this)
+        }
+        const duration = document.createElement('relative-time')
+        duration.setAttribute('format', 'duration')
+        duration.setAttribute('datetime', '2070-01-01T04:59:50Z')
+        fixture.append(duration)
+        await Promise.resolve()
+        assert.equal(delay, 1000)
+        now.setTime(now.getTime() + delay)
+        tick()
+        assert.equal(updates, 0)
+
+        now.setTime(now.getTime() + delay)
+        tick()
+        assert.include(past.shadowRoot.textContent, '2069')
+        assert.notInclude(future.shadowRoot.textContent, '2070')
+        assert.isFalse(isObserved(past))
+        assert.isTrue(isObserved(future))
+        future.setAttribute('year', 'numeric')
+        await Promise.resolve()
+        assert.include(future.shadowRoot.textContent, '2070')
+        assert.isFalse(isObserved(future))
+      } finally {
+        globalThis.setTimeout = window.setTimeout = originalSetTimeout
+      }
+    })
+
     test('observes connected elements', async () => {
       const el = document.createElement('relative-time')
       fixture.append(el)
