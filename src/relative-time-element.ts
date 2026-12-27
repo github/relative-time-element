@@ -42,9 +42,11 @@ export class RelativeTimeUpdatedEvent extends Event {
 }
 
 // Compact text changes at the day boundary. Text from a threshold can also turn relative.
-type CompactAbsolute = false | 'day' | 'threshold'
+// A plain date with an automatic year only needs a calendar check at local midnight.
+type UpdateSchedule = false | 'day' | 'threshold' | {checkYearAt: number}
 
-function getUnitFactor(el: RelativeTimeElement, compactAbsolute: CompactAbsolute): number {
+function getUnitFactor(el: RelativeTimeElement, schedule: UpdateSchedule): number {
+  if (typeof schedule === 'object') return schedule.checkYearAt - Date.now()
   const date = el.date
   if (!date) return Infinity
   const now = Date.now()
@@ -63,9 +65,9 @@ function getUnitFactor(el: RelativeTimeElement, compactAbsolute: CompactAbsolute
   } else if (ms < 60 * 60 * 1000) {
     factor = 60 * 1000
   }
-  if (compactAbsolute === 'day' || (compactAbsolute && date.getTime() <= now)) {
+  if (schedule === 'day' || (schedule && date.getTime() <= now)) {
     factor = msUntilNextDay(now, el.timeZone)
-  } else if (compactAbsolute || ms >= 60 * 60 * 1000) {
+  } else if (schedule || ms >= 60 * 60 * 1000) {
     // Calendar labels change at the day boundary, even for recent compact timestamps.
     factor = Math.min(factor, msUntilNextDay(now, el.timeZone))
   }
@@ -182,17 +184,17 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 }
 
 const dateObserver = new (class {
-  elements = new Map<RelativeTimeElement, CompactAbsolute>()
+  elements = new Map<RelativeTimeElement, UpdateSchedule>()
   time = Infinity
   updating = false
 
-  observe(element: RelativeTimeElement, compactAbsolute: CompactAbsolute) {
-    this.elements.set(element, compactAbsolute)
+  observe(element: RelativeTimeElement, schedule: UpdateSchedule) {
+    this.elements.set(element, schedule)
     if (this.updating) return
     const date = element.date
     if (date) {
-      const ms = getUnitFactor(element, compactAbsolute)
-      const delay = compactAbsolute ? Math.min(60 * 60 * 1000, ms) : ms
+      const ms = getUnitFactor(element, schedule)
+      const delay = schedule ? Math.min(60 * 60 * 1000, ms) : ms
       const time = Date.now() + delay
       if (time < this.time || this.time <= Date.now()) {
         clearTimeout(this.timer)
@@ -229,9 +231,18 @@ const dateObserver = new (class {
             this.elements.delete(timeEl)
             continue
           }
-          const previousCompactAbsolute = this.elements.get(timeEl)
-          const previousFactor =
-            previousCompactAbsolute === undefined ? undefined : getUnitFactor(timeEl, previousCompactAbsolute)
+          const previousSchedule = this.elements.get(timeEl)
+          // A nearby ticking duration must not make every static date reformat each second.
+          let previousFactor: number | undefined
+          if (typeof previousSchedule === 'object') {
+            const remaining = previousSchedule.checkYearAt - Date.now()
+            if (remaining > 0) {
+              nearestDistance = Math.min(nearestDistance, remaining)
+              continue
+            }
+          } else if (previousSchedule !== undefined) {
+            previousFactor = getUnitFactor(timeEl, previousSchedule)
+          }
           try {
             timeEl.update()
           } catch (error) {
@@ -240,10 +251,9 @@ const dateObserver = new (class {
               throw error
             })
           }
-          const compactAbsolute = this.elements.get(timeEl)
-          if (compactAbsolute !== undefined) {
-            const factor =
-              compactAbsolute === previousCompactAbsolute ? previousFactor : getUnitFactor(timeEl, compactAbsolute)
+          const schedule = this.elements.get(timeEl)
+          if (schedule !== undefined) {
+            const factor = schedule === previousSchedule ? previousFactor : getUnitFactor(timeEl, schedule)
             if (factor !== undefined) nearestDistance = Math.min(nearestDistance, factor)
           }
         } catch (error) {
@@ -906,6 +916,15 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
         this,
         compactAbsolute && (displayUserPreferredAbsoluteTime || this.format === 'datetime' ? 'day' : 'threshold'),
       )
+    } else if (
+      this.isConnected &&
+      !compactAbsolute &&
+      !displayUserPreferredAbsoluteTime &&
+      format === 'datetime' &&
+      !this.hasAttribute('year') &&
+      (isFuture || this.#isCurrentYear(date, locale, timeZone))
+    ) {
+      dateObserver.observe(this, {checkYearAt: now + msUntilNextDay(now, timeZone)})
     } else {
       dateObserver.unobserve(this)
     }
