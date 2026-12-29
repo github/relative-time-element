@@ -65,6 +65,11 @@ suite('duration', function () {
     })
 
     suite('compare', () => {
+      test('compares durations with millisecond precision', () => {
+        assert.equal(Duration.compare({milliseconds: 250}, 'PT0S'), -1)
+        assert.equal(Duration.compare({milliseconds: -1000}, 'PT1S'), 0)
+      })
+
       const compareTests = new Set([
         ['P1Y', 'P6M', -1],
         ['P1Y', 'P18M', 1],
@@ -90,6 +95,11 @@ suite('duration', function () {
   })
 
   suite('applyDuration', function () {
+    test('carries milliseconds across a second in both directions', () => {
+      assert.equal(applyDuration(900, Duration.from({milliseconds: 250})).getTime(), 1150)
+      assert.equal(applyDuration(1150, Duration.from({milliseconds: -250})).getTime(), 900)
+    })
+
     const tests = new Set([
       {referenceDate: '2022-10-21T16:48:44.104Z', input: 'P5W', expected: '2022-11-25T16:48:44.104Z'},
       {referenceDate: '2022-11-25T16:48:44.104Z', input: '-P5W', expected: '2022-10-21T16:48:44.104Z'},
