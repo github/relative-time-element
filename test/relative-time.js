@@ -3950,6 +3950,49 @@ suite('relative-time', function () {
       assert.isFalse(isObserved(el))
     })
 
+    test('switches a future date to relative text when it enters the threshold', async () => {
+      const originalSetTimeout = window.setTimeout
+      const start = Date.parse('2099-12-01T00:00:00Z')
+      freezeTime(new Date(start))
+      const time = document.createElement('relative-time')
+      let tick
+      let delay
+      globalThis.setTimeout = window.setTimeout = function (callback, ms) {
+        tick = callback
+        delay = ms
+        return 0
+      }
+      try {
+        time.setAttribute('threshold', 'PT10M')
+        time.datetime = new Date(start + 610000).toISOString()
+        fixture.append(time)
+        await Promise.resolve()
+        assert.match(time.shadowRoot.textContent, /^on /)
+        assert.isFunction(tick)
+        assert.equal(delay, 60000)
+
+        Date.now = () => start + delay
+        tick()
+        assert.equal(time.shadowRoot.textContent, 'in 9 minutes')
+      } finally {
+        globalThis.setTimeout = window.setTimeout = originalSetTimeout
+      }
+    })
+
+    test('does not observe future timestamps forced to stay absolute', async () => {
+      const time = document.createElement('relative-time')
+      time.datetime = new Date(Date.now() + 60000).toISOString()
+      time.setAttribute('threshold', 'PT0S')
+      fixture.append(time)
+      await Promise.resolve()
+      assert.isFalse(isObserved(time))
+
+      time.format = 'datetime'
+      time.removeAttribute('threshold')
+      await Promise.resolve()
+      assert.isFalse(isObserved(time))
+    })
+
     test('timer ticks update connected elements and drop disconnected ones', async () => {
       const originalSetTimeout = window.setTimeout
       const connected = document.createElement('relative-time')

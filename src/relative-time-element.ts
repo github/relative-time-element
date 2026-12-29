@@ -890,6 +890,13 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     }
 
     const isFuture = date.getTime() > now
+    // A future date outside the threshold can become relative without an attribute change.
+    const willBecomeRelative =
+      isFuture &&
+      format === 'datetime' &&
+      (this.format === 'auto' || this.format === 'relative') &&
+      Boolean(Intl.RelativeTimeFormat) &&
+      !Duration.from(this.threshold).blank
     const compactBoundary =
       compactAbsolute &&
       !compactToday &&
@@ -897,7 +904,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       this.#isToday(date, locale, timeZone, now + msUntilNextDay(now, timeZone))
     const shouldObserve = compactAbsolute
       ? compactToday || isFuture || compactBoundary
-      : (!displayUserPreferredAbsoluteTime && (format === 'relative' || format === 'duration')) ||
+      : (!displayUserPreferredAbsoluteTime && (format === 'relative' || format === 'duration' || willBecomeRelative)) ||
         (this.format === 'micro' && Boolean(this.#getExplicitThreshold()) && isFuture) ||
         (displayUserPreferredAbsoluteTime &&
           (this.#isToday(date, locale, timeZone) || this.#isCurrentYear(date, locale, timeZone)))
