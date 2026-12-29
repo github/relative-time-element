@@ -128,7 +128,7 @@ export class Duration {
 export function applyDuration(date: Date | number, duration: Duration): Date {
   const r = new Date(date)
   if (duration.sign < 0) {
-    r.setUTCSeconds(r.getUTCSeconds() + duration.seconds)
+    r.setUTCSeconds(r.getUTCSeconds() + duration.seconds, r.getUTCMilliseconds() + duration.milliseconds)
     r.setUTCMinutes(r.getUTCMinutes() + duration.minutes)
     r.setUTCHours(r.getUTCHours() + duration.hours)
     r.setUTCDate(r.getUTCDate() + duration.weeks * 7 + duration.days)
@@ -140,7 +140,7 @@ export function applyDuration(date: Date | number, duration: Duration): Date {
     r.setUTCDate(r.getUTCDate() + duration.weeks * 7 + duration.days)
     r.setUTCHours(r.getUTCHours() + duration.hours)
     r.setUTCMinutes(r.getUTCMinutes() + duration.minutes)
-    r.setUTCSeconds(r.getUTCSeconds() + duration.seconds)
+    r.setUTCSeconds(r.getUTCSeconds() + duration.seconds, r.getUTCMilliseconds() + duration.milliseconds)
   }
   return r
 }
