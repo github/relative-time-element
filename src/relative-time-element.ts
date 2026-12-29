@@ -30,6 +30,12 @@ function isValidDateTimeFormat(value: string): boolean {
   return dateTimeFormatPattern.test(value) && !Number.isNaN(Date.parse(value))
 }
 
+function monthStyle(value: string | null) {
+  if (value === 'numeric' || value === '2-digit' || value === 'short' || value === 'long' || value === 'narrow') {
+    return value
+  }
+}
+
 export class RelativeTimeUpdatedEvent extends Event {
   constructor(
     public oldText: string,
@@ -325,6 +331,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       'format',
       'format-style',
       'absolute-format',
+      'title-month',
       'no-title',
       'datetime',
       'lang',
@@ -348,7 +355,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
   ): string | undefined {
     return dateTimeFormat(locale, {
       day: 'numeric',
-      month: 'short',
+      month: this.titleMonth,
       year: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
@@ -636,13 +643,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
   }
 
   get month() {
-    const format = this.format
-    let month = this.getAttribute('month')
-    if (month === '') return
-    month ??= format === 'datetime' ? this.formatStyle : 'short'
-    if (month === 'numeric' || month === '2-digit' || month === 'short' || month === 'long' || month === 'narrow') {
-      return month
-    }
+    return monthStyle(this.getAttribute('month') ?? (this.format === 'datetime' ? this.formatStyle : 'short'))
   }
 
   set month(value: 'numeric' | '2-digit' | 'short' | 'long' | 'narrow' | undefined) {
@@ -768,6 +769,23 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
 
   set formatStyle(value: FormatStyle) {
     this.setAttribute('format-style', value)
+  }
+
+  /**
+   * Month format for the generated title, independent of the visible text.
+   * @attr title-month
+   * @reflect
+   */
+  get titleMonth() {
+    return monthStyle(this.getAttribute('title-month')) ?? 'short'
+  }
+
+  set titleMonth(value: Intl.DateTimeFormatOptions['month']) {
+    if (value === undefined) {
+      this.removeAttribute('title-month')
+    } else {
+      this.setAttribute('title-month', value)
+    }
   }
 
   get noTitle(): boolean {
