@@ -851,8 +851,8 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     }
 
     const duration = elapsedTime(date, this.precision, now)
-    const rounding = {relativeTo: now, date, timeZone}
     const format = this.#resolveFormat(duration, elapsedTime(date, 'millisecond', now))
+    const rounding = {relativeTo: now, date, timeZone, keepSameDayHours: format === 'relative'}
     let newText = oldText
 
     // Experimental: Enable absolute time if users prefers it, but never for `duration` format

@@ -483,6 +483,24 @@ suite('relative-time', function () {
     assert.equal(time.shadowRoot.textContent, 'now')
   })
 
+  for (const [now, datetime, hours, day] of [
+    ['2025-04-30T00:30:00Z', '2025-04-30T23:30:00Z', 'in 23 hours', 'tomorrow'],
+    ['2025-04-30T23:30:00Z', '2025-04-30T00:30:00Z', '23 hours ago', 'yesterday'],
+  ]) {
+    test(`uses hours instead of ${day} on the same date in the selected time zone`, async () => {
+      freezeTime(new Date(now))
+      const time = document.createElement('relative-time')
+      time.datetime = datetime
+      time.setAttribute('time-zone', 'America/New_York')
+      await Promise.resolve()
+      assert.equal(time.shadowRoot.textContent, day)
+
+      time.setAttribute('time-zone', 'UTC')
+      await Promise.resolve()
+      assert.equal(time.shadowRoot.textContent, hours)
+    })
+  }
+
   test('displays yesterday', async () => {
     const now = new Date(Date.now() - 60 * 60 * 24 * 1000).toISOString()
     const time = document.createElement('relative-time')
