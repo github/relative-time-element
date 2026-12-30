@@ -77,6 +77,7 @@ So, a relative date phrase is used for up to a month and then the actual date is
 | `timeZoneName` | `time-zone-name` | `'long'\|'short'\|'shortOffset'\|'longOffset'` `\|'shortGeneric'\|'longGeneric'\|undefined` | `undefined`                      |
 | `timeZone`     | `time-zone`      | `string\|undefined`                                                                         | Browser default time zone        |
 | `hourCycle`    | `hour-cycle`     | `'h11'\|'h12'\|'h23'\|'h24'\|undefined`                                                     | `'h12'` or `'h23'` based on browser |
+| `titleMonth`   | `title-month`    | `'numeric'\|'2-digit'\|'short'\|'long'\|'narrow'`                                           | `'short'`                        |
 | `noTitle`      | `no-title`       | `-`                                                                                         | `-`                              |
 
 <sup>\*</sup>: If unspecified, `formatStyle` will return `'narrow'` if `format` is `'elapsed'` or `'micro'`, `'short'` if the format is `'relative'` or `'datetime'`, otherwise it will be `'long'`.
@@ -310,6 +311,16 @@ For dates outside of the specified `threshold`, the formatting of the date can b
 ##### lang
 
 Lang is a [built-in global attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/lang). Relative Time will use this to provide an applicable language to the `Intl` APIs. If the individual element does not have a `lang` attribute then it will traverse upwards in the tree to find the closest element that does, or default the lang to `en`.
+
+##### titleMonth
+
+Use `title-month` to choose how the month appears in the generated `title`. For example, you can show an abbreviated month in the text and the full month in the title. Both use the visitor's locale and time zone unless you specify `lang` or `time-zone`.
+
+```html
+<relative-time datetime="2024-01-15T12:00:00Z" format="datetime" month="short" title-month="long"></relative-time>
+```
+
+The default is `short`. An explicit `title` takes precedence, and `no-title` still suppresses title generation.
 
 ##### noTitle
 
