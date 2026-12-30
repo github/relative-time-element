@@ -232,11 +232,13 @@ export interface RoundingOpts {
   // Exact date, as durations from elapsedTime are truncated to their precision
   date: Date | number
   timeZone?: string
+  // Calendar labels like "yesterday" require a date change. Numeric durations can round up to a day.
+  keepSameDayHours?: boolean
 }
 
 export function roundToSingleUnit(
   duration: Duration,
-  {relativeTo = Date.now(), date, timeZone}: Partial<RoundingOpts> = {},
+  {relativeTo = Date.now(), date, timeZone, keepSameDayHours}: Partial<RoundingOpts> = {},
 ): Duration {
   relativeTo = new Date(relativeTo)
   if (duration.blank) return duration
@@ -274,7 +276,7 @@ export function roundToSingleUnit(
       // Same calendar day, possible on a 25 hour DST day
       hours += days * 24
       days = 0
-    } else {
+    } else if (!keepSameDayHours) {
       days += Math.round(hours / 24)
     }
   } else if (days && hours >= 12) {
