@@ -293,6 +293,14 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     return tz || undefined
   }
 
+  set timeZone(value: string | undefined) {
+    if (value === undefined) {
+      this.removeAttribute('time-zone')
+    } else {
+      this.setAttribute('time-zone', value)
+    }
+  }
+
   get hourCycle() {
     // Prefer attribute, then closest, then document
     const hc =
@@ -300,6 +308,14 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       this.ownerDocument.documentElement.getAttribute('hour-cycle')
     if (hc === 'h11' || hc === 'h12' || hc === 'h23' || hc === 'h24') return hc
     return isBrowser12hCycle() ? 'h12' : 'h23'
+  }
+
+  set hourCycle(value: Intl.DateTimeFormatOptions['hourCycle']) {
+    if (value === undefined) {
+      this.removeAttribute('hour-cycle')
+    } else {
+      this.setAttribute('hour-cycle', value)
+    }
   }
 
   #renderRoot: Node & ParentNode = this.shadowRoot
