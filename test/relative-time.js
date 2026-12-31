@@ -3789,6 +3789,35 @@ suite('relative-time', function () {
       assert.notMatch(el.shadowRoot.textContent, /AM|PM/i)
       assert.match(el.shadowRoot.textContent, /15:00/)
     })
+
+    test('reflects the hourCycle property and clears back to ancestor when set to undefined', async () => {
+      const div = document.createElement('div')
+      div.setAttribute('hour-cycle', 'h12')
+      const el = document.createElement('relative-time')
+      el.setAttribute('lang', 'en-US')
+      el.setAttribute('datetime', '2020-01-01T15:00:00.000Z')
+      el.setAttribute('time-zone', 'UTC')
+      el.setAttribute('format', 'datetime')
+      el.setAttribute('hour', 'numeric')
+      el.setAttribute('minute', '2-digit')
+      div.append(el)
+      fixture.append(div)
+
+      el.hourCycle = 'h23'
+      await Promise.resolve()
+      assert.equal(el.getAttribute('hour-cycle'), 'h23')
+      assert.equal(el.hourCycle, 'h23')
+      assert.notMatch(el.shadowRoot.textContent, /AM|PM/i)
+      assert.match(el.shadowRoot.textContent, /15:00/)
+      assert.match(el.getAttribute('title'), /15:00/)
+
+      el.hourCycle = undefined
+      await Promise.resolve()
+      assert.isFalse(el.hasAttribute('hour-cycle'))
+      assert.equal(el.hourCycle, 'h12')
+      assert.match(el.shadowRoot.textContent, /3:00/)
+      assert.match(el.shadowRoot.textContent, /PM/i)
+    })
   })
 
   suite('[timeZone]', function () {
@@ -3856,6 +3885,32 @@ suite('relative-time', function () {
       el.setAttribute('format', 'datetime')
       await Promise.resolve()
       assert.equal(el.shadowRoot.textContent, 'Sat, Dec 31, 2022')
+    })
+
+    test('reflects the timeZone property and clears back to ancestor when set to undefined', async () => {
+      const div = document.createElement('div')
+      div.setAttribute('time-zone', 'America/New_York')
+      const el = document.createElement('relative-time')
+      el.setAttribute('lang', 'en-US')
+      el.setAttribute('datetime', '2020-01-01T12:00:00.000Z')
+      el.setAttribute('format', 'datetime')
+      el.setAttribute('hour', 'numeric')
+      el.setAttribute('minute', '2-digit')
+      el.setAttribute('hour-cycle', 'h23')
+      div.append(el)
+      fixture.append(div)
+
+      el.timeZone = 'Asia/Tokyo'
+      await Promise.resolve()
+      assert.equal(el.getAttribute('time-zone'), 'Asia/Tokyo')
+      assert.equal(el.timeZone, 'Asia/Tokyo')
+      assert.match(el.shadowRoot.textContent, /21:00/)
+
+      el.timeZone = undefined
+      await Promise.resolve()
+      assert.isFalse(el.hasAttribute('time-zone'))
+      assert.equal(el.timeZone, 'America/New_York')
+      assert.match(el.shadowRoot.textContent, /\b0?7:00\b/)
     })
   })
 
