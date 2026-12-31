@@ -242,11 +242,11 @@ Precision can be used to limit the display of an `relative` or `duration` format
 
 | `precision=` |   format=duration   |
 | :----------: | :-----------------: |
-|    second    | 2y 6m 10d 3h 20m 8s |
-|    minute    |  2y 6m 10d 3h 20m   |
-|     hour     |    2y 6m 10d 3h     |
-|     day      |      2y 6m 10d      |
-|    month     |        2y 6m        |
+|    second    | 2y 6mo 10d 3h 20m 8s |
+|    minute    |  2y 6mo 10d 3h 20m   |
+|     hour     |    2y 6mo 10d 3h     |
+|     day      |      2y 6mo 10d      |
+|    month     |        2y 6mo        |
 |     year     |         2y          |
 
 | `precision=` | format=relative |
