@@ -3988,12 +3988,13 @@ suite('relative-time', function () {
       }
     })
 
-    for (const {direction, start, datetime, initialText, updatedText} of [
+    for (const {direction, start, datetime, initialText, firstChange, updatedText} of [
       {
         direction: 'future',
         start: '2100-02-01T12:00:00.000Z',
         datetime: '2100-02-01T13:05:00.000Z',
         initialText: 'in 1 hour',
+        firstChange: '2100-02-01T12:10:05.000Z',
         updatedText: 'in 6 minutes',
       },
       {
@@ -4001,6 +4002,7 @@ suite('relative-time', function () {
         start: '2100-03-01T12:00:00.000Z',
         datetime: '2100-03-01T10:10:00.000Z',
         initialText: '1 hour ago',
+        firstChange: '2100-03-01T12:04:55.000Z',
         updatedText: '2 hours ago',
       },
     ]) {
@@ -4024,6 +4026,9 @@ suite('relative-time', function () {
           await Promise.resolve()
           assert.equal(el.shadowRoot.textContent, initialText)
           assert.isFunction(tick)
+          // Minutes round up from 55 seconds, hours from 55 minutes. The refresh follows within a second.
+          assert.isAtLeast(now + delay, Date.parse(firstChange))
+          assert.isAtMost(now + delay, Date.parse(firstChange) + 1000)
           while (now + delay <= end) {
             assert.isAtLeast(delay, 60 * 1000)
             now += delay
