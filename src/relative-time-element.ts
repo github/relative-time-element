@@ -537,6 +537,8 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     if (!span || span.getAttribute('part') !== 'root' || root.childNodes.length !== 1) {
       span = document.createElement('span')
       span.setAttribute('part', 'root')
+      // Isolate the formatted text and infer its direction, even on an opposite-direction page.
+      span.setAttribute('dir', 'auto')
       root.replaceChildren(span)
     }
     if (ariaHidden) {

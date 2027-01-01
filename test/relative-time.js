@@ -80,6 +80,42 @@ suite('relative-time', function () {
     assert.equal(time.shadowRoot.textContent, '2 minutes ago')
   })
 
+  test('keeps a left-to-right relative time in reading order inside a right-to-left parent', async () => {
+    freezeTime(new Date('2022-10-24T14:46:00.000Z'))
+    fixture.innerHTML =
+      '<div dir="rtl" lang="ar"><relative-time lang="en" datetime="2022-10-24T11:46:00.000Z"></relative-time></div>'
+    await Promise.resolve()
+
+    const span = fixture.querySelector('relative-time').shadowRoot.querySelector('[part="root"]')
+    assert.equal(span.textContent, '3 hours ago')
+    const range = document.createRange()
+    range.setStart(span.firstChild, 0)
+    range.setEnd(span.firstChild, 1)
+    const digit = range.getBoundingClientRect()
+    range.setStart(span.firstChild, 2)
+    range.setEnd(span.firstChild, 7)
+    const word = range.getBoundingClientRect()
+    assert.isBelow(digit.left, word.left, 'the digit is visually before the word hours')
+  })
+
+  test('uses the rendered text direction independently of the surrounding page and updates with language', async () => {
+    freezeTime(new Date('2022-10-24T14:46:00.000Z'))
+    fixture.innerHTML =
+      '<div dir="ltr" lang="en"><relative-time lang="ar" datetime="2022-10-24T11:46:00.000Z"></relative-time></div>'
+    const time = fixture.querySelector('relative-time')
+    await Promise.resolve()
+
+    const span = time.shadowRoot.querySelector('[part="root"]')
+    assert.equal(span.textContent, new Intl.RelativeTimeFormat('ar').format(-3, 'hour'))
+    assert.equal(getComputedStyle(span).direction, 'rtl')
+
+    time.lang = 'en'
+    await Promise.resolve()
+    assert.strictEqual(time.shadowRoot.querySelector('[part="root"]'), span)
+    assert.equal(span.textContent, '3 hours ago')
+    assert.equal(getComputedStyle(span).direction, 'ltr')
+  })
+
   test('renders duration and elapsed formats with tabular numerals', async () => {
     freezeTime(new Date(5000))
     for (const format of ['duration', 'elapsed']) {
