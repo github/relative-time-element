@@ -732,6 +732,35 @@ suite('relative-time', function () {
     assert.equal(time.shadowRoot.textContent, 'Jun 30')
   })
 
+  test('clearing the date restores the current fallback and removes the generated title', async () => {
+    const el = document.createElement('relative-time')
+    el.date = new Date()
+    await Promise.resolve()
+    assert.isTrue(el.hasAttribute('title'))
+
+    el.textContent = 'never'
+    el.date = null
+    await Promise.resolve()
+    assert.equal(el.shadowRoot.textContent, 'never')
+    assert.isFalse(el.hasAttribute('title'))
+
+    el.date = new Date()
+    await Promise.resolve()
+    assert.equal(el.shadowRoot.textContent, 'now')
+    assert.isTrue(el.hasAttribute('title'))
+  })
+
+  test('an empty datetime clears the display but keeps a custom title', async () => {
+    const el = document.createElement('relative-time')
+    el.title = 'Last run'
+    el.date = new Date()
+    await Promise.resolve()
+    el.datetime = ''
+    await Promise.resolve()
+    assert.equal(el.shadowRoot.textContent, '')
+    assert.equal(el.title, 'Last run')
+  })
+
   test('ignores removed dates', async () => {
     const time = document.createElement('relative-time')
     const now = new Date().toISOString()
@@ -1181,6 +1210,25 @@ suite('relative-time', function () {
   })
 
   suite('relative-time-updated event', () => {
+    test('clearing a date reports the fallback and removal of the generated title once', async () => {
+      const el = document.createElement('relative-time')
+      el.textContent = 'never'
+      el.date = new Date()
+      await Promise.resolve()
+      const oldText = el.shadowRoot.textContent
+      const oldTitle = el.title
+      const events = []
+      el.addEventListener('relative-time-updated', event => events.push(event))
+      el.date = null
+      await Promise.resolve()
+      el.update()
+      assert.lengthOf(events, 1)
+      assert.propertyVal(events[0], 'oldText', oldText)
+      assert.propertyVal(events[0], 'oldTitle', oldTitle)
+      assert.propertyVal(events[0], 'newText', 'never')
+      assert.propertyVal(events[0], 'newTitle', '')
+    })
+
     test('dispatches a bubbling+composed relative-time-updated event on each update', async () => {
       const el = document.createElement('relative-time')
       el.setAttribute('datetime', '1970-01-01T00:00:00.000-08:00')

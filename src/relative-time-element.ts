@@ -273,6 +273,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
   }
 
   #customTitle = false
+  #hasRenderedDate = false
   #updating: false | Promise<void> = false
 
   get #lang() {
@@ -831,10 +832,24 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     const date = this.date
     if (typeof Intl === 'undefined' || !Intl.DateTimeFormat || !date) {
       dateObserver.unobserve(this)
-      this.#renderRoot.textContent = oldText
+      // Setting date to null writes an empty datetime. Removing the attribute
+      // entirely still leaves the previous display in place.
+      if (this.#hasRenderedDate && this.getAttribute('datetime') === '') {
+        this.#hasRenderedDate = false
+        this.#renderRoot.textContent = this.textContent
+        if (!this.#customTitle) this.removeAttribute('title')
+        const fallback = this.#renderRoot.textContent || ''
+        newTitle = this.getAttribute('title') || ''
+        if (fallback !== oldText || newTitle !== oldTitle) {
+          this.dispatchEvent(new RelativeTimeUpdatedEvent(oldText, fallback, oldTitle, newTitle))
+        }
+      } else {
+        this.#renderRoot.textContent = oldText
+      }
       return
     }
     const now = Date.now()
+    this.#hasRenderedDate = true
     // Resolve the locale/time-zone/hour-cycle once per update. Each getter walks
     // ancestors via `closest(...)`, and they are read by several formatters per
     // tick, so resolving them a single time avoids repeated DOM traversal.
