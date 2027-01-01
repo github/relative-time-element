@@ -44,7 +44,28 @@ export class RelativeTimeUpdatedEvent extends Event {
 // Compact text changes at the day boundary. Text from a threshold can also turn relative.
 type CompactAbsolute = false | 'day' | 'threshold'
 
-function getUnitFactor(el: RelativeTimeElement, compactAbsolute: CompactAbsolute): number {
+// Renders an element's relative text as it is at `now`. Set by `update()`, as the method that renders it is private.
+const elapsedTextAt = new WeakMap<RelativeTimeElement, (now: number) => string>()
+
+// Time until the element's relative text changes, or `limit` if it stays the same until then.
+function msUntilTextChange(el: RelativeTimeElement, now: number, limit: number): number {
+  const textAt = elapsedTextAt.get(el)
+  // Wait at least a minute, so that many elements changing at different moments share a tick
+  let unchanged = 60 * 1000
+  if (!textAt || limit <= unchanged) return limit
+  const text = textAt(now)
+  // Narrow down the first change to a second, unless it is in the last one, as at midnight for labels in days
+  if (textAt(now + limit - 1000) === text) return limit
+  let changed = limit
+  while (changed - unchanged > 1000) {
+    const middle = Math.floor((unchanged + changed) / 2)
+    if (textAt(now + middle) === text) unchanged = middle
+    else changed = middle
+  }
+  return changed
+}
+
+function getUnitFactor(el: RelativeTimeElement, compactAbsolute: CompactAbsolute, limit = Infinity): number {
   const date = el.date
   if (!date) return Infinity
   const now = Date.now()
@@ -68,6 +89,7 @@ function getUnitFactor(el: RelativeTimeElement, compactAbsolute: CompactAbsolute
   } else if (compactAbsolute || ms >= 60 * 60 * 1000) {
     // Calendar labels change at the day boundary, even for recent compact timestamps.
     factor = Math.min(factor, msUntilNextDay(now, el.timeZone))
+    factor = msUntilTextChange(el, now, Math.min(factor, limit))
   }
   const threshold = getExplicitThreshold(el)
   if (el.format === 'micro' && threshold) {
@@ -191,7 +213,9 @@ const dateObserver = new (class {
     if (this.updating) return
     const date = element.date
     if (date) {
-      const ms = getUnitFactor(element, compactAbsolute)
+      const now = Date.now()
+      // A change after the next tick is found by that tick
+      const ms = getUnitFactor(element, compactAbsolute, this.time > now ? this.time - now : Infinity)
       const delay = compactAbsolute ? Math.min(60 * 60 * 1000, ms) : ms
       const time = Date.now() + delay
       if (time < this.time || this.time <= Date.now()) {
@@ -231,7 +255,9 @@ const dateObserver = new (class {
           }
           const previousCompactAbsolute = this.elements.get(timeEl)
           const previousFactor =
-            previousCompactAbsolute === undefined ? undefined : getUnitFactor(timeEl, previousCompactAbsolute)
+            previousCompactAbsolute === undefined
+              ? undefined
+              : getUnitFactor(timeEl, previousCompactAbsolute, nearestDistance)
           try {
             timeEl.update()
           } catch (error) {
@@ -569,6 +595,28 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     )
   }
 
+  // Text that depends on the time elapsed at `now`, empty when an absolute time is displayed instead
+  #getElapsedText(date: Date, now: number, locale: string, timeZone: string | undefined) {
+    const duration = elapsedTime(date, this.precision, now)
+    const rounding = {relativeTo: now, date, timeZone}
+    const format = this.#resolveFormat(duration, elapsedTime(date, 'millisecond', now))
+    // Experimental: Enable absolute time if users prefers it, but never for `duration` format
+    const displayUserPreferredAbsoluteTime = this.#shouldDisplayUserPreferredAbsoluteTime(format)
+    let text = ''
+    if (!displayUserPreferredAbsoluteTime) {
+      if (format === 'duration') {
+        if (this.format === 'micro' && this.tense !== 'auto' && Intl.RelativeTimeFormat) {
+          text = this.#getMicroRelativeFormat(duration, locale, rounding)
+        } else {
+          text = this.#getDurationFormat(duration, locale, rounding)
+        }
+      } else if (format === 'relative') {
+        text = this.#getRelativeFormat(duration, locale, rounding)
+      }
+    }
+    return {format, displayUserPreferredAbsoluteTime, text}
+  }
+
   #onRelativeTimeUpdated: ((event: RelativeTimeUpdatedEvent) => void) | null = null
   get onRelativeTimeUpdated() {
     return this.#onRelativeTimeUpdated
@@ -850,13 +898,8 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       }
     }
 
-    const duration = elapsedTime(date, this.precision, now)
-    const rounding = {relativeTo: now, date, timeZone}
-    const format = this.#resolveFormat(duration, elapsedTime(date, 'millisecond', now))
+    const {format, displayUserPreferredAbsoluteTime, text} = this.#getElapsedText(date, now, locale, timeZone)
     let newText = oldText
-
-    // Experimental: Enable absolute time if users prefers it, but never for `duration` format
-    const displayUserPreferredAbsoluteTime = this.#shouldDisplayUserPreferredAbsoluteTime(format)
     const compactAbsolute =
       this.absoluteFormat === 'compact' && (displayUserPreferredAbsoluteTime || format === 'datetime')
     const compactToday = compactAbsolute && this.#isToday(date, locale, timeZone, now)
@@ -864,18 +907,10 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       newText = this.#getCompactAbsoluteTimeFormat(date, locale, timeZone, compactToday)
     } else if (displayUserPreferredAbsoluteTime) {
       newText = this.#getUserPreferredAbsoluteTimeFormat(date, locale, timeZone, hourCycle)
+    } else if (format === 'datetime') {
+      newText = this.#getDateTimeFormat(date, locale, timeZone, hourCycle)
     } else {
-      if (format === 'duration') {
-        if (this.format === 'micro' && this.tense !== 'auto' && Intl.RelativeTimeFormat) {
-          newText = this.#getMicroRelativeFormat(duration, locale, rounding)
-        } else {
-          newText = this.#getDurationFormat(duration, locale, rounding)
-        }
-      } else if (format === 'relative') {
-        newText = this.#getRelativeFormat(duration, locale, rounding)
-      } else {
-        newText = this.#getDateTimeFormat(date, locale, timeZone, hourCycle)
-      }
+      newText = text
     }
 
     if (newText) {
@@ -902,6 +937,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
         (displayUserPreferredAbsoluteTime &&
           (this.#isToday(date, locale, timeZone) || this.#isCurrentYear(date, locale, timeZone)))
     if (shouldObserve && this.isConnected) {
+      elapsedTextAt.set(this, time => this.#getElapsedText(date, time, locale, timeZone).text)
       dateObserver.observe(
         this,
         compactAbsolute && (displayUserPreferredAbsoluteTime || this.format === 'datetime' ? 'day' : 'threshold'),

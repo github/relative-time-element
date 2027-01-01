@@ -3987,6 +3987,55 @@ suite('relative-time', function () {
         globalThis.setTimeout = window.setTimeout = originalSetTimeout
       }
     })
+
+    for (const {direction, start, datetime, initialText, updatedText} of [
+      {
+        direction: 'future',
+        start: '2100-02-01T12:00:00.000Z',
+        datetime: '2100-02-01T13:05:00.000Z',
+        initialText: 'in 1 hour',
+        updatedText: 'in 6 minutes',
+      },
+      {
+        direction: 'past',
+        start: '2100-03-01T12:00:00.000Z',
+        datetime: '2100-03-01T10:10:00.000Z',
+        initialText: '1 hour ago',
+        updatedText: '2 hours ago',
+      },
+    ]) {
+      test(`updates a ${direction} time more than an hour away when its text changes`, async () => {
+        const originalSetTimeout = window.setTimeout
+        const el = document.createElement('relative-time')
+        let now = Date.parse(start)
+        const end = now + 59 * 60 * 1000
+        let tick
+        let delay
+        freezeTime(new Date(now))
+        Date.now = () => now
+        globalThis.setTimeout = window.setTimeout = function (callback, ms) {
+          tick = callback
+          delay = ms
+          return 0
+        }
+        try {
+          fixture.append(el)
+          el.setAttribute('datetime', datetime)
+          await Promise.resolve()
+          assert.equal(el.shadowRoot.textContent, initialText)
+          assert.isFunction(tick)
+          while (now + delay <= end) {
+            assert.isAtLeast(delay, 60 * 1000)
+            now += delay
+            tick()
+          }
+          now = end
+          assert.equal(el.shadowRoot.textContent, updatedText)
+        } finally {
+          globalThis.setTimeout = window.setTimeout = originalSetTimeout
+        }
+      })
+    }
   })
 
   suite('errors thrown during a tick', () => {
