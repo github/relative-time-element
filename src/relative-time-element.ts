@@ -838,6 +838,11 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
         this.#hasRenderedDate = false
         this.#renderRoot.textContent = this.textContent
         if (!this.#customTitle) this.removeAttribute('title')
+        const fallback = this.#renderRoot.textContent || ''
+        newTitle = this.getAttribute('title') || ''
+        if (fallback !== oldText || newTitle !== oldTitle) {
+          this.dispatchEvent(new RelativeTimeUpdatedEvent(oldText, fallback, oldTitle, newTitle))
+        }
       } else {
         this.#renderRoot.textContent = oldText
       }
