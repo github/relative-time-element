@@ -732,6 +732,35 @@ suite('relative-time', function () {
     assert.equal(time.shadowRoot.textContent, 'Jun 30')
   })
 
+  test('clearing the date restores the current fallback and removes the generated title', async () => {
+    const el = document.createElement('relative-time')
+    el.date = new Date()
+    await Promise.resolve()
+    assert.isTrue(el.hasAttribute('title'))
+
+    el.textContent = 'never'
+    el.date = null
+    await Promise.resolve()
+    assert.equal(el.shadowRoot.textContent, 'never')
+    assert.isFalse(el.hasAttribute('title'))
+
+    el.date = new Date()
+    await Promise.resolve()
+    assert.equal(el.shadowRoot.textContent, 'now')
+    assert.isTrue(el.hasAttribute('title'))
+  })
+
+  test('an empty datetime clears the display but keeps a custom title', async () => {
+    const el = document.createElement('relative-time')
+    el.title = 'Last run'
+    el.date = new Date()
+    await Promise.resolve()
+    el.datetime = ''
+    await Promise.resolve()
+    assert.equal(el.shadowRoot.textContent, '')
+    assert.equal(el.title, 'Last run')
+  })
+
   test('ignores removed dates', async () => {
     const time = document.createElement('relative-time')
     const now = new Date().toISOString()
