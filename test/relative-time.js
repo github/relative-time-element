@@ -116,6 +116,88 @@ suite('relative-time', function () {
     assert.equal(getComputedStyle(span).direction, 'ltr')
   })
 
+  test('keeps past-threshold Arabic date fields in reading order with the default English prefix', async () => {
+    freezeTime(new Date('2027-01-01T12:00:00.000Z'))
+    fixture.innerHTML = '<div dir="rtl" lang="ar"><relative-time datetime="2025-11-27T12:00:00Z"></relative-time></div>'
+    await Promise.resolve()
+
+    const span = fixture.querySelector('relative-time').shadowRoot.querySelector('[part="root"]')
+    const parts = new Intl.DateTimeFormat('ar', {day: 'numeric', month: 'short', year: 'numeric'}).formatToParts(
+      new Date('2025-11-27T12:00:00Z'),
+    )
+    assert.equal(span.textContent, `on ${parts.map(part => part.value).join('')}`)
+    const range = document.createRange()
+    let offset = 3
+    const positions = {}
+    for (const part of parts) {
+      range.setStart(span.firstChild, offset)
+      offset += part.value.length
+      range.setEnd(span.firstChild, offset)
+      positions[part.type] = range.getBoundingClientRect().left
+    }
+    assert.isAbove(positions.day, positions.month, 'day is to the right of the month')
+    assert.isAbove(positions.month, positions.year, 'month is to the right of the year')
+  })
+
+  for (const lang of ['ar', 'he', 'fa', 'ur']) {
+    test(`uses the absolute date formatter direction for ${lang} even with an English prefix`, async () => {
+      freezeTime(new Date('2027-01-01T12:00:00.000Z'))
+      for (const dir of ['rtl', 'ltr']) {
+        fixture.innerHTML = `<div dir="${dir}"><relative-time lang="${lang}" datetime="2025-11-27T12:00:00Z"></relative-time></div>`
+        await Promise.resolve()
+
+        const time = fixture.querySelector('relative-time')
+        const span = time.shadowRoot.querySelector('[part="root"]')
+        const formatter = new Intl.DateTimeFormat(lang, {day: 'numeric', month: 'short', year: 'numeric'})
+        if (lang === 'fa') {
+          // Persian calendar years do not necessarily change on January 1.
+          time.year = 'numeric'
+          await Promise.resolve()
+        }
+        assert.equal(span.textContent, `on ${formatter.format(new Date('2025-11-27T12:00:00Z'))}`)
+        assert.equal(getComputedStyle(span).direction, 'rtl')
+
+        time.lang = 'en'
+        await Promise.resolve()
+        assert.strictEqual(time.shadowRoot.querySelector('[part="root"]'), span)
+        assert.equal(getComputedStyle(span).direction, 'ltr')
+      }
+    })
+  }
+
+  test('uses the resolved formatter locale instead of an unsupported requested script', async () => {
+    freezeTime(new Date('2027-01-01T12:00:00.000Z'))
+    fixture.innerHTML = '<div dir="rtl"><relative-time lang="ar" datetime="2025-11-27T12:00:00Z"></relative-time></div>'
+    const time = fixture.querySelector('relative-time')
+    await Promise.resolve()
+    const span = time.shadowRoot.querySelector('[part="root"]')
+    assert.equal(getComputedStyle(span).direction, 'rtl')
+
+    // The browser falls back to supported English, not the requested Arabic script.
+    time.lang = 'en-Arab'
+    await Promise.resolve()
+    assert.strictEqual(time.shadowRoot.querySelector('[part="root"]'), span)
+    assert.equal(getComputedStyle(span).direction, 'ltr')
+  })
+
+  test('preserves formatter direction in relative, duration, micro, and compact absolute formats', async () => {
+    freezeTime(new Date('2027-01-01T12:00:00.000Z'))
+    for (const format of ['relative', 'duration', 'micro', 'datetime']) {
+      fixture.innerHTML =
+        '<div dir="ltr"><relative-time lang="ar" datetime="2027-01-01T09:00:00Z"></relative-time></div>'
+      const time = fixture.querySelector('relative-time')
+      time.format = format
+      if (format === 'micro') time.tense = 'past'
+      if (format === 'datetime') time.absoluteFormat = 'compact'
+      await Promise.resolve()
+      const span = time.shadowRoot.querySelector('[part="root"]')
+      assert.equal(getComputedStyle(span).direction, 'rtl', format)
+      time.lang = 'en-Arab'
+      await Promise.resolve()
+      assert.equal(getComputedStyle(span).direction, 'ltr', format)
+    }
+  })
+
   test('renders duration and elapsed formats with tabular numerals', async () => {
     freezeTime(new Date(5000))
     for (const format of ['duration', 'elapsed']) {
