@@ -11,7 +11,13 @@ import {
   Unit,
   unitNames,
 } from './duration.js'
-import {dateTimeFormat, relativeTimeFormat, getLocale as intlLocale} from './intl-cache.js'
+import {
+  dateTimeFormat,
+  relativeTimeFormat,
+  numberFormat,
+  getLocale as intlLocale,
+  getLocaleDirection,
+} from './intl-cache.js'
 const HTMLElement = globalThis.HTMLElement || (null as unknown as (typeof window)['HTMLElement'])
 
 export type DeprecatedFormat = 'auto' | 'micro' | 'elapsed'
@@ -111,11 +117,17 @@ function stripAffixes(text: string, start: string, end: string): string | undefi
   }
 }
 
-function formatCompactToday(date: Date, locale: string, timeZone: string | undefined): string {
+type FormattedText = {text: string; locale: string}
+function formattedText(formatter: {resolvedOptions(): {locale: string}}, text: string): FormattedText {
+  return {text, locale: formatter.resolvedOptions().locale}
+}
+
+function formatCompactToday(date: Date, locale: string, timeZone: string | undefined): FormattedText {
   const options = {timeZone, hourCycle: 'h12'} as const
-  const today = relativeTimeFormat(locale, {numeric: 'auto'}).format(0, 'day')
+  const todayFormatter = relativeTimeFormat(locale, {numeric: 'auto'})
+  const today = todayFormatter.format(0, 'day')
   const time = dateTimeFormat(locale, {...options, hour: 'numeric', minute: '2-digit'}).format(date)
-  const fallback = `${today} ${time}`
+  const fallback = formattedText(todayFormatter, `${today} ${time}`)
   const pattern = dateTimeFormat(locale, {...options, dateStyle: 'long', timeStyle: 'short'})
   if (/^(ja|zh|yue)(-|$)/.test(pattern.resolvedOptions().locale)) return fallback
 
@@ -154,7 +166,10 @@ function formatCompactToday(date: Date, locale: string, timeZone: string | undef
     return fallback
   }
 
-  return timeFirst ? `${prefix}${time}${separator}${today}${suffix}` : `${prefix}${today}${separator}${time}${suffix}`
+  return formattedText(
+    pattern,
+    timeFirst ? `${prefix}${time}${separator}${today}${suffix}` : `${prefix}${today}${separator}${time}${suffix}`,
+  )
 }
 
 // Determine whether the user has a 12 (vs. 24) hour cycle preference via the
@@ -396,17 +411,17 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     return duration
   }
 
-  #getMicroRelativeFormat(duration: Duration, locale: string, rounding: RoundingOpts): string {
+  #getMicroRelativeFormat(duration: Duration, locale: string, rounding: RoundingOpts): FormattedText {
     const relativeFormat = relativeTimeFormat(locale, {
       numeric: 'always',
       style: 'narrow',
     })
     duration = this.#getMicroDuration(duration, rounding)
     const [int, unit] = getSingleUnit(duration.blank ? microEmptyDuration : duration)
-    return relativeFormat.format(Math.abs(int) * (this.tense === 'past' ? -1 : 1), unit)
+    return formattedText(relativeFormat, relativeFormat.format(Math.abs(int) * (this.tense === 'past' ? -1 : 1), unit))
   }
 
-  #getDurationFormat(duration: Duration, locale: string, rounding: RoundingOpts): string {
+  #getDurationFormat(duration: Duration, locale: string, rounding: RoundingOpts): FormattedText {
     const format = this.format
     const style = this.formatStyle
     const tense = this.tense
@@ -418,13 +433,14 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       duration = empty
     }
     const display = `${this.precision}sDisplay`
-    if (duration.blank) {
-      return empty.toLocaleString(locale, {style, [display]: 'always'})
-    }
-    return duration.abs().toLocaleString(locale, {style})
+    const text = duration.blank
+      ? empty.toLocaleString(locale, {style, [display]: 'always'})
+      : duration.abs().toLocaleString(locale, {style})
+    // The duration ponyfill renders each unit with NumberFormat.
+    return formattedText(numberFormat(locale), text)
   }
 
-  #getRelativeFormat(duration: Duration, locale: string, rounding: RoundingOpts): string {
+  #getRelativeFormat(duration: Duration, locale: string, rounding: RoundingOpts): FormattedText {
     const relativeFormat = relativeTimeFormat(locale, {
       numeric: 'auto',
       style: this.formatStyle,
@@ -434,9 +450,9 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     if (tense === 'past' && duration.sign !== -1) duration = emptyDuration
     const [int, unit] = getRelativeTimeUnit(duration, rounding)
     if (unit === 'second' && Math.abs(int) < 10) {
-      return relativeFormat.format(0, 'second')
+      return formattedText(relativeFormat, relativeFormat.format(0, 'second'))
     }
-    return relativeFormat.format(int, unit)
+    return formattedText(relativeFormat, relativeFormat.format(int, unit))
   }
 
   #getDateTimeFormat(
@@ -444,7 +460,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     locale: string,
     timeZone: string | undefined,
     hourCycle: Intl.DateTimeFormatOptions['hourCycle'],
-  ): string {
+  ): FormattedText {
     const formatter = dateTimeFormat(locale, {
       second: this.second,
       minute: this.minute,
@@ -457,12 +473,18 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       timeZone,
       hourCycle,
     })
-    return `${this.prefix} ${formatter.format(date)}`.trim()
+    return formattedText(formatter, `${this.prefix} ${formatter.format(date)}`.trim())
   }
 
-  #getCompactAbsoluteTimeFormat(date: Date, locale: string, timeZone: string | undefined, isToday: boolean): string {
+  #getCompactAbsoluteTimeFormat(
+    date: Date,
+    locale: string,
+    timeZone: string | undefined,
+    isToday: boolean,
+  ): FormattedText {
     if (isToday) return formatCompactToday(date, locale, timeZone)
-    return dateTimeFormat(locale, {timeZone, month: 'short', day: 'numeric', year: 'numeric'}).format(date)
+    const formatter = dateTimeFormat(locale, {timeZone, month: 'short', day: 'numeric', year: 'numeric'})
+    return formattedText(formatter, formatter.format(date))
   }
 
   #isToday(date: Date, locale: string, timeZone: string | undefined, now = Date.now()): boolean {
@@ -492,7 +514,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     locale: string,
     timeZone: string | undefined,
     hourCycle: Intl.DateTimeFormatOptions['hourCycle'],
-  ): string {
+  ): FormattedText {
     const timeOnlyOptions: Intl.DateTimeFormatOptions = {
       hour: 'numeric',
       minute: '2-digit',
@@ -507,7 +529,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       todayText = todayText.charAt(0).toLocaleUpperCase(locale) + todayText.slice(1)
       const timeOnly = dateTimeFormat(locale, timeOnlyOptions).format(date)
 
-      return `${todayText} ${timeOnly}`
+      return formattedText(relativeFormatter, `${todayText} ${timeOnly}`)
     }
 
     const timeAndDateOptions: Intl.DateTimeFormatOptions = {
@@ -516,15 +538,17 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       month: 'short',
     }
     if (this.#isCurrentYear(date, locale, timeZone)) {
-      return dateTimeFormat(locale, timeAndDateOptions).format(date)
+      const formatter = dateTimeFormat(locale, timeAndDateOptions)
+      return formattedText(formatter, formatter.format(date))
     }
-    return dateTimeFormat(locale, {
+    const formatter = dateTimeFormat(locale, {
       ...timeAndDateOptions,
       year: 'numeric',
-    }).format(date)
+    })
+    return formattedText(formatter, formatter.format(date))
   }
 
-  #updateRenderRootContent(content: string | null): void {
+  #updateRenderRootContent(content: string | null, locale?: string): void {
     const root = this.#renderRoot
     const ariaHidden = this.hasAttribute('aria-hidden') && this.getAttribute('aria-hidden') === 'true'
     // Reuse the existing `part="root"` span across ticks and mutate it in place.
@@ -539,6 +563,10 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       span.setAttribute('part', 'root')
       root.replaceChildren(span)
     }
+    // Isolate the content using the formatter's resolved locale. A prefix in
+    // another language (such as "on") must not determine the date's direction.
+    const direction = locale === undefined ? 'auto' : getLocaleDirection(locale)
+    if (span.getAttribute('dir') !== direction) span.setAttribute('dir', direction)
     if (ariaHidden) {
       if (span.getAttribute('aria-hidden') !== 'true') span.setAttribute('aria-hidden', 'true')
     } else if (span.hasAttribute('aria-hidden')) {
@@ -853,7 +881,7 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
     const duration = elapsedTime(date, this.precision, now)
     const rounding = {relativeTo: now, date, timeZone}
     const format = this.#resolveFormat(duration, elapsedTime(date, 'millisecond', now))
-    let newText = oldText
+    let formatted: FormattedText
 
     // Experimental: Enable absolute time if users prefers it, but never for `duration` format
     const displayUserPreferredAbsoluteTime = this.#shouldDisplayUserPreferredAbsoluteTime(format)
@@ -861,25 +889,26 @@ export class RelativeTimeElement extends HTMLElement implements Intl.DateTimeFor
       this.absoluteFormat === 'compact' && (displayUserPreferredAbsoluteTime || format === 'datetime')
     const compactToday = compactAbsolute && this.#isToday(date, locale, timeZone, now)
     if (compactAbsolute) {
-      newText = this.#getCompactAbsoluteTimeFormat(date, locale, timeZone, compactToday)
+      formatted = this.#getCompactAbsoluteTimeFormat(date, locale, timeZone, compactToday)
     } else if (displayUserPreferredAbsoluteTime) {
-      newText = this.#getUserPreferredAbsoluteTimeFormat(date, locale, timeZone, hourCycle)
+      formatted = this.#getUserPreferredAbsoluteTimeFormat(date, locale, timeZone, hourCycle)
     } else {
       if (format === 'duration') {
         if (this.format === 'micro' && this.tense !== 'auto' && Intl.RelativeTimeFormat) {
-          newText = this.#getMicroRelativeFormat(duration, locale, rounding)
+          formatted = this.#getMicroRelativeFormat(duration, locale, rounding)
         } else {
-          newText = this.#getDurationFormat(duration, locale, rounding)
+          formatted = this.#getDurationFormat(duration, locale, rounding)
         }
       } else if (format === 'relative') {
-        newText = this.#getRelativeFormat(duration, locale, rounding)
+        formatted = this.#getRelativeFormat(duration, locale, rounding)
       } else {
-        newText = this.#getDateTimeFormat(date, locale, timeZone, hourCycle)
+        formatted = this.#getDateTimeFormat(date, locale, timeZone, hourCycle)
       }
     }
 
+    const newText = formatted.text
     if (newText) {
-      this.#updateRenderRootContent(newText)
+      this.#updateRenderRootContent(newText, formatted.locale)
     } else if (this.shadowRoot === this.#renderRoot && this.textContent) {
       // Ensure invalid dates fall back to lightDOM text content
       this.#updateRenderRootContent(this.textContent)

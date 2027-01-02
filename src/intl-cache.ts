@@ -105,3 +105,31 @@ export function getLocale(tag: string): Intl.Locale {
   if (!value) locales.set(tag, (value = new Intl.Locale(tag)))
   return value
 }
+
+type TextDirection = 'ltr' | 'rtl' | 'auto'
+interface LocaleTextInfo {
+  direction: 'ltr' | 'rtl'
+}
+type LocaleWithTextInfo = Intl.Locale & {
+  getTextInfo?: () => LocaleTextInfo
+  textInfo?: LocaleTextInfo
+}
+
+// Older engines expose the textInfo getter or neither locale-info API. In the
+// latter case use the maximized script's direction (CLDR ScriptMetadata.txt).
+const rtlScripts =
+  /^(Arab|Hebr|Adlm|Armi|Avst|Chrs|Cprt|Elym|Gara|Hatr|Hung|Khar|Lydi|Mand|Mani|Mend|Merc|Mero|Narb|Nbat|Nkoo|Orkh|Ougr|Palm|Phli|Phlp|Phnx|Prti|Rohg|Samr|Sarb|Sidt|Sogd|Sogo|Syrc|Thaa|Yezi)$/
+const localeDirections = createCache<TextDirection>()
+
+export function getLocaleDirection(locale: string): TextDirection {
+  if (typeof Intl.Locale !== 'function') return 'auto'
+  let direction = localeDirections.get(locale)
+  if (!direction) {
+    const info = getLocale(locale) as LocaleWithTextInfo
+    direction =
+      (info.getTextInfo?.() ?? info.textInfo)?.direction ??
+      (rtlScripts.test(info.maximize().script || '') ? 'rtl' : 'ltr')
+    localeDirections.set(locale, direction)
+  }
+  return direction
+}
